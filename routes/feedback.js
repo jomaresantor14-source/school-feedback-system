@@ -1513,7 +1513,8 @@ router.post('/view/:id/assign', requireRole('admin'), async (req, res) => {
                 ? 'confirmed'
                 : 'assigned',
             name: departmentRows[0].department_name,
-            statusName: isPending ? 'Assigned' : rows[0].status_name
+            statusName: isPending ? 'Assigned' : rows[0].status_name,
+            moved: !isPending
         };
     });
 
@@ -1534,7 +1535,12 @@ router.post('/view/:id/assign', requireRole('admin'), async (req, res) => {
     }
 
     if (['confirmed', 'assigned'].includes(outcome.type)) {
-        addNotificationWarning(req, await notifyFeedbackUpdate(id, outcome.statusName));
+        addNotificationWarning(req, await notifyFeedbackUpdate(
+            id,
+            outcome.statusName,
+            null,
+            outcome.moved ? { movedTo: outcome.name } : {}
+        ));
     }
 
     res.redirect(returnTo);
