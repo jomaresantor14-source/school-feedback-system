@@ -15,22 +15,58 @@
 
     <% if (notifications.length) { %>
         <section class="card user-notifications" aria-labelledby="notifications-title">
-            <h2 id="notifications-title">Request updates</h2>
+            <header class="user-notifications__head">
+                <h2 id="notifications-title">Request updates <span class="count-pill"><%= unreadTotal %> new</span></h2>
+                <form action="/user/notifications/read-all" method="POST">
+                    <%- include('partials/csrf') %>
+                    <button class="btn btn--ghost btn--sm" type="submit">Mark all as read</button>
+                </form>
+            </header>
             <ul class="notification-list">
                 <% notifications.forEach(notification => { %>
-                    <li>
-                        <div>
-                            <strong><%= notification.subject %></strong>
-                            <p><%= notification.message %></p>
-                            <small class="muted"><%= fmtDate(notification.created_at) %></small>
-                        </div>
-                        <form action="/user/notifications/<%= notification.id %>/read" method="POST">
-                            <%- include('partials/csrf') %>
-                            <button class="btn btn--ghost btn--sm" type="submit">Mark read</button>
-                        </form>
+                    <li class="notification-item<%= notification.status_name === 'Resolved' ? ' is-resolved' : '' %>">
+                        <details class="notification-item__details">
+                            <summary class="notification-item__summary">
+                                <span class="notification-item__dot" aria-hidden="true"></span>
+                                <span class="notification-item__body">
+                                    <span class="notification-item__title">
+                                        <strong><%= notification.subject %></strong>
+                                        <%- include('partials/status-badge', { badgeStatus: notification.status_name }) %>
+                                    </span>
+                                    <ol class="mini-progress" aria-label="Progress: <%= progressSteps[notification.progress] %>">
+                                        <% progressSteps.forEach((step, index) => { %>
+                                            <li class="<%= (index < notification.progress || notification.progress === progressSteps.length - 1) ? 'is-done' : (index === notification.progress ? 'is-current' : '') %>"><span><%= step %></span></li>
+                                        <% }) %>
+                                    </ol>
+                                    <small class="muted">
+                                        <%= notification.unread_count === 1 ? '1 new update' : `${notification.unread_count} new updates` %>
+                                        · <time datetime="<%= new Date(notification.latest_at).toISOString() %>" title="<%= fmtDate(notification.latest_at) %>"><%= relativeTime(notification.latest_at) %></time>
+                                    </small>
+                                </span>
+                                <span class="notification-item__chevron" aria-hidden="true"></span>
+                            </summary>
+                            <ol class="notification-timeline">
+                                <% notification.updates.forEach(update => { %>
+                                    <li>
+                                        <span><%= update.message %></span>
+                                        <time class="muted" datetime="<%= new Date(update.created_at).toISOString() %>" title="<%= fmtDate(update.created_at) %>"><%= relativeTime(update.created_at) %></time>
+                                    </li>
+                                <% }) %>
+                            </ol>
+                            <div class="notification-item__actions">
+                                <a class="btn btn--primary btn--sm" href="/user/requests/<%= notification.feedback_id %>">Open request</a>
+                                <form action="/user/notifications/request/<%= notification.feedback_id %>/read" method="POST">
+                                    <%- include('partials/csrf') %>
+                                    <button class="btn btn--ghost btn--sm" type="submit">Mark read</button>
+                                </form>
+                            </div>
+                        </details>
                     </li>
                 <% }) %>
             </ul>
+            <% if (notificationTotal > notifications.length) { %>
+                <p class="user-notifications__more"><a href="/user/dashboard?updates=all#notifications-title">Show all <%= notificationTotal %> requests with updates</a></p>
+            <% } %>
         </section>
     <% } %>
 

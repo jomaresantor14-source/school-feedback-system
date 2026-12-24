@@ -9,6 +9,67 @@ const { getUploadDirectory } = require('../lib/storage');
 
 const router = express.Router();
 
+const PROGRESS_STEPS = ['Received', 'Under review', 'In progress', 'Resolved'];
+
+function progressIndex(statusName) {
+    switch (statusName) {
+        case 'Under Review': return 1;
+        case 'In Progress':
+        case 'Awaiting Admin Review':
+        case 'Returned for Further Action': return 2;
+        case 'Resolved': return 3;
+        default: return 0;
+    }
+}
+
+function relativeTime(value, now = new Date()) {
+    const seconds = Math.max(0, Math.round((now - new Date(value)) / 1000));
+    if (seconds < 60) return 'Just now';
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+    const days = Math.round(hours / 24);
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return `${days} days ago`;
+    return new Date(value).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
+}
+
+// Turn unread notification rows (newest first) into one entry per request.
+// Requests still being worked on come first; resolved ones go to the bottom.
+function groupNotifications(rows) {
+    const byRequest = new Map();
+    for (const row of rows) {
+        if (!byRequest.has(row.feedback_id)) {
+            byRequest.set(row.feedback_id, {
+                feedback_id: row.feedback_id,
+                subject: row.subject,
+                status_name: row.status_name,
+                latest_at: row.created_at,
+                latest_message: row.message,
+                progress: progressIndex(row.status_name),
+                updates: []
+            });
+        }
+        // The card already shows the subject, so drop it from each line:
+        // 'Request "X" is now In Progress.' -> 'Now In Progress'
+        const short = row.message
+            .replace(/^Request ".*" /s, '')
+            .replace(/\.$/, '')
+            .replace(/^is now /, 'Now ')
+            .replace(/^was moved to /, 'Moved to ');
+        byRequest.get(row.feedback_id).updates.push({ message: short, created_at: row.created_at });
+    }
+    return [...byRequest.values()]
+        .map(group => ({ ...group, unread_count: group.updates.length }))
+        .sort((a, b) => {
+            const aDone = a.status_name === 'Resolved' ? 1 : 0;
+            const bDone = b.status_name === 'Resolved' ? 1 : 0;
+            if (aDone !== bDone) return aDone - bDone;
+            return new Date(b.latest_at) - new Date(a.latest_at);
+        });
+}
+
 router.get('/dashboard', requireRole('user'), async (req, res) => {
     const userId = req.session.user.id;
     const rawPage = Number(req.query.page);
@@ -39,16 +100,29 @@ router.get('/dashboard', requireRole('user'), async (req, res) => {
             [userId, perPage, (page - 1) * perPage]
         ),
         db.query(
-            `SELECT id, feedback_id, subject, message, created_at
-             FROM user_notifications
-             WHERE user_id = ? AND read_at IS NULL
-             ORDER BY created_at DESC
-             LIMIT 10`,
+            `SELECT n.id, n.feedback_id, n.message, n.created_at,
+                    f.subject, s.status_name
+             FROM user_notifications n
+             JOIN feedback f ON f.id = n.feedback_id
+             JOIN statuses s ON s.id = f.status_id
+             WHERE n.user_id = ? AND n.read_at IS NULL
+             ORDER BY n.created_at DESC, n.id DESC`,
             [userId]
         )
     ]);
 
-    res.render('user-dashboard', { requests, notifications, page, pages });
+    const groups = groupNotifications(notifications);
+    const notificationLimit = req.query.updates === 'all' ? groups.length : 5;
+    res.render('user-dashboard', {
+        requests,
+        notifications: groups.slice(0, notificationLimit),
+        notificationTotal: groups.length,
+        unreadTotal: notifications.length,
+        progressSteps: PROGRESS_STEPS,
+        relativeTime,
+        page,
+        pages
+    });
 });
 
 router.get('/requests/:id', requireRole('user'), async (req, res) => {
@@ -74,6 +148,13 @@ router.get('/requests/:id', requireRole('user'), async (req, res) => {
         title: 'Request not found',
         message: 'This request does not exist or is not available to your account.'
     });
+
+    // Opening the request counts as reading its updates.
+    await db.query(
+        `UPDATE user_notifications SET read_at = CURRENT_TIMESTAMP
+         WHERE feedback_id = ? AND user_id = ? AND read_at IS NULL`,
+        [id, req.session.user.id]
+    );
 
     const [[attachments], [updates]] = await Promise.all([
         db.query(
@@ -116,6 +197,27 @@ router.get('/status', requireRole('user'), async (req, res) => {
     res.json({ requests });
 });
 
+router.post('/notifications/read-all', requireRole('user'), async (req, res) => {
+    await db.query(
+        `UPDATE user_notifications SET read_at = CURRENT_TIMESTAMP
+         WHERE user_id = ? AND read_at IS NULL`,
+        [req.session.user.id]
+    );
+    res.redirect('/user/dashboard');
+});
+
+router.post('/notifications/request/:feedbackId/read', requireRole('user'), async (req, res) => {
+    const feedbackId = parseId(req.params.feedbackId);
+    if (feedbackId) {
+        await db.query(
+            `UPDATE user_notifications SET read_at = CURRENT_TIMESTAMP
+             WHERE feedback_id = ? AND user_id = ? AND read_at IS NULL`,
+            [feedbackId, req.session.user.id]
+        );
+    }
+    res.redirect('/user/dashboard');
+});
+
 router.post('/notifications/:id/read', requireRole('user'), async (req, res) => {
     const id = parseId(req.params.id);
     if (id) {
@@ -133,7 +235,7 @@ router.get('/profile', requireRole('user'), async (req, res) => {
         'SELECT full_name, email, created_at FROM users WHERE id = ? LIMIT 1',
         [req.session.user.id]
     );
-    if (!profiles.length) return res.redirect('/auth/logout');
+    if (!profiles.length) return req.session.destroy(() => res.redirect('/auth/login'));
     res.render('user-profile', { profile: profiles[0], error: null, success: null });
 });
 
@@ -181,7 +283,7 @@ router.post('/profile/password', requireRole('user'), async (req, res) => {
         'SELECT full_name, email, created_at, password_hash FROM users WHERE id = ? AND role = ? LIMIT 1',
         [req.session.user.id, 'user']
     );
-    if (!profiles.length) return res.redirect('/auth/logout');
+    if (!profiles.length) return req.session.destroy(() => res.redirect('/auth/login'));
     const profile = profiles[0];
     let error = null;
     if (!currentPassword || !newPassword || !confirmPassword) {
