@@ -1,0 +1,75 @@
+PS C:\Users\DIC\Desktop\school-feedback-system> npx vitest run --reporter=verbose
+◇ injected env (9) from .env.test
+
+ RUN  v5.1.2 C:/Users/DIC/Desktop/school-feedback-system
+
+stderr | tests/routes.test.js
+◇ injected env (8) from .env
+◇ injected env (0) from .env
+◇ injected env (0) from .env
+
+ ✓ tests/routes.test.js > public pages > opens the submit form 610ms
+ ✓ tests/routes.test.js > public pages > redirects an anonymous visitor to login 201ms
+ ✓ tests/routes.test.js > submitting feedback > saves a valid form and redirects with 303 5568ms
+ ✓ tests/routes.test.js > submitting feedback > rejects short details with 422 and keeps what was typed 3778ms
+ ✓ tests/routes.test.js > submitting feedback > refuses a POST without a CSRF token 202ms
+ ✓ tests/routes.test.js > ownership and roles > staff can open feedback for their own department 4385ms
+ ✓ tests/routes.test.js > ownership and roles > staff from another department cannot open it 3063ms
+ ✓ tests/routes.test.js > ownership and roles > a student is refused the admin page with 403 2875ms
+ ✓ tests/routes.test.js > ownership and roles > an admin can open the admin page 3508ms
+ ✓ tests/validation.test.js > validateFeedback > accepts a valid form 1ms
+ ✓ tests/validation.test.js > validateFeedback > details with 4 characters 0ms
+ ✓ tests/validation.test.js > validateFeedback > details with 5 characters 0ms
+ ✓ tests/validation.test.js > validateFeedback > details with 5000 characters 0ms
+ ✓ tests/validation.test.js > validateFeedback > details with 5001 characters 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects no category 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects unknown type 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects empty subject 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects subject of spaces 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects details of spaces 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects a 201-character subject 0ms
+ ✓ tests/validation.test.js > validateFeedback > accepts ñ and apostrophes 0ms
+
+ Test Files  2 passed (2)
+      Tests  21 passed (21)
+   Start at  20:22:27
+   Duration  29.54s (tests 99%, import 1%)
+
+PS C:\Users\DIC\Desktop\school-feedback-system> npx vitest run --reporter=verbose
+◇ injected env (9) from .env.test
+
+ RUN  v5.1.2 C:/Users/DIC/Desktop/school-feedback-system
+
+stderr | tests/routes.test.js
+◇ injected env (8) from .env
+◇ injected env (0) from .env
+◇ injected env (0) from .env
+
+ ✓ tests/routes.test.js > public pages > opens the submit form 615ms
+ ✓ tests/routes.test.js > public pages > redirects an anonymous visitor to login 202ms
+ ✓ tests/routes.test.js > submitting feedback > saves a valid form and redirects with 303 5592ms
+ ✓ tests/routes.test.js > submitting feedback > rejects short details with 422 and keeps what was typed 3798ms
+ ✓ tests/routes.test.js > submitting feedback > refuses a POST without a CSRF token 202ms
+ ✓ tests/routes.test.js > ownership and roles > staff can open feedback for their own department 4413ms
+ ✓ tests/routes.test.js > ownership and roles > staff from another department cannot open it 3073ms
+ ✓ tests/routes.test.js > ownership and roles > a student is refused the admin page with 403 2865ms
+ ✓ tests/routes.test.js > ownership and roles > an admin can open the admin page 3474ms
+ ✓ tests/validation.test.js > validateFeedback > accepts a valid form 1ms
+ ✓ tests/validation.test.js > validateFeedback > details with 4 characters 0ms
+ ✓ tests/validation.test.js > validateFeedback > details with 5 characters 0ms
+ ✓ tests/validation.test.js > validateFeedback > details with 5000 characters 0ms
+ ✓ tests/validation.test.js > validateFeedback > details with 5001 characters 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects no category 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects unknown type 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects empty subject 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects subject of spaces 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects details of spaces 0ms
+ ✓ tests/validation.test.js > validateFeedback > rejects a 201-character subject 0ms
+ ✓ tests/validation.test.js > validateFeedback > accepts ñ and apostrophes 0ms
+
+ Test Files  2 passed (2)
+      Tests  21 passed (21)
+   Start at  20:24:14
+   Duration  29.57s (tests 99%, import 1%)
+
+PS C:\Users\DIC\Desktop\school-feedback-system>

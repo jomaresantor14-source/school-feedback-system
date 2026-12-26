@@ -3,11 +3,12 @@ const crypto = require('crypto');
 const fs = require('fs').promises;
 const path = require('path');
 const multer = require('multer');
+const { validateFeedback } = require('../lib/feedbackValidation');
 
 const router = express.Router();
 const db = require('../config/db');
 const { requireLogin, requireRole, verifyCsrf } = require('../middleware/auth');
-const { DEPT_ROLES, FEEDBACK_TYPES } = require('../lib/constants');
+const { DEPT_ROLES } = require('../lib/constants');
 const { normalizeRef, parseId, roleLabel } = require('../lib/helpers');
 const { departmentNameForCategory } = require('../lib/categoryRouting');
 const { ownsFeedback } = require('../lib/feedbackAccess');
@@ -179,24 +180,10 @@ router.post('/submit', upload.array('attachments', 5), verifyCsrf, async (req, r
     };
 
     const showError = (message) =>
-        renderSubmitForm(res, { error: message, values }, 400);
+        renderSubmitForm(res, { error: message, values }, 422);
 
-    if (
-        !values.category_id ||
-        !FEEDBACK_TYPES.includes(values.feedback_type) ||
-        !values.subject ||
-        !values.description
-    ) {
-        return showError('Choose a type and category, then complete the subject and details.');
-    }
-
-    if (values.subject.length > SUBJECT_MAX) {
-        return showError(`Subject must be ${SUBJECT_MAX} characters or fewer.`);
-    }
-
-    if (values.description.length > DESCRIPTION_MAX) {
-        return showError(`Details must be ${DESCRIPTION_MAX} characters or fewer.`);
-    }
+    const formError = validateFeedback(values);
+    if (formError) return showError(formError);
 
     if (!values.submitter_email) {
         return showError('Enter an email address to receive your confirmation and tracking details.');
@@ -382,7 +369,7 @@ router.post('/submit', upload.array('attachments', 5), verifyCsrf, async (req, r
             });
         }
 
-        res.redirect('/feedback/submitted');
+        res.redirect(303, '/feedback/submitted');
     });
 });
 
