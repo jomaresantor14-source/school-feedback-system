@@ -192,12 +192,12 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 
-if (require.main === module) {
+/*if (require.main === module) {
     db.checkConnection();
 
     app.listen(PORT, () => {
         console.log(`Server running at http://localhost:${PORT}`);
     });
-}
+}*/
 
 module.exports = app;
