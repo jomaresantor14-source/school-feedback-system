@@ -429,6 +429,7 @@ router.get('/track', async (req, res) => {
 
     const [results] = await db.query(
         `SELECT
+            f.id,
             f.reference_code,
             f.subject,
             f.description,
